@@ -4776,7 +4776,7 @@ if (generateBtn) {
                     }
 
                     // Initialize Worker
-                    const worker = new Worker('worker.js?v=20261105-metas-inputs');
+                    const worker = new Worker('worker.js?v=20261203-metas-periodos');
 
                     document.getElementById('status-text').textContent = "Processando arquivos...";
 
