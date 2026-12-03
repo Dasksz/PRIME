@@ -662,6 +662,27 @@ function readClientWorksheet(worksheet, fileName) {
             return { columns, values, length: data.length };
         }
 
+        function validateSalesUploadMonths(current, history) {
+            const monthKey = value => {
+                const date = parseDate(value);
+                return date && Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 7) : null;
+            };
+
+            const months = new Set(current.map(row => monthKey(row.DTSAIDA)).filter(Boolean));
+            if (months.size === 0) {
+                throw new Error('A planilha do mês atual precisa ter pelo menos uma data de saída válida.');
+            }
+            if (months.size > 1) {
+                throw new Error('A planilha do mês atual contém datas de saída de mais de um mês.');
+            }
+
+            const [currentMonth] = months;
+            if (history.some(row => monthKey(row.DTPED) === currentMonth || monthKey(row.DTSAIDA) === currentMonth)) {
+                const label = currentMonth.split('-').reverse().join('/');
+                throw new Error(`Histórico contém pedidos ou saídas de ${label} (mês atual). Retire essas linhas e envie novamente.`);
+            }
+        }
+
         self.onmessage = async (event) => {
             const { salesFile, clientsFile, historyFile, configCityBranches } = event.data;
 
@@ -674,6 +695,8 @@ function readClientWorksheet(worksheet, fileName) {
                 ]);
 
 
+
+                validateSalesUploadMonths(salesDataRaw, historyDataRaw);
 
                 self.postMessage({ type: 'progress', status: 'Criando mapa mestre de supervisores...', percentage: 20 });
                 const newRcaSupervisorMap = new Map();
